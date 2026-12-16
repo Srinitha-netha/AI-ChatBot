@@ -1,121 +1,102 @@
+
 // Get HTML elements
 const chatForm = document.getElementById("chat-form");
-
 const userInput = document.getElementById("user-input");
-
 const chatMessages = document.getElementById("chat-messages");
-
 const sendButton = document.getElementById("send-button");
 
+// Configure Markdown
+marked.setOptions({
+    gfm: true,
+    breaks: true
+});
 
 // Listen for form submission
 chatForm.addEventListener("submit", async function(event) {
 
-    // Prevent the page from refreshing
+    // Prevent page refresh
     event.preventDefault();
 
-
-    // Get the user's message
+    // Get user's message
     const message = userInput.value.trim();
 
-
-    // Check whether the message is empty
+    // Check empty message
     if (message === "") {
         return;
     }
 
-
-    // Display the user's message
+    // Display user message
     const userMessage = document.createElement("div");
-
     userMessage.className = "user-message";
-
     userMessage.textContent = message;
 
     chatMessages.appendChild(userMessage);
 
-
-    // Clear the input field
+    // Clear input
     userInput.value = "";
 
-
-    // Scroll to the latest message
+    // Scroll to latest message
     chatMessages.scrollTop = chatMessages.scrollHeight;
 
-
-    // Disable the Send button while waiting
+    // Disable button
     sendButton.disabled = true;
-
     sendButton.textContent = "Sending...";
-
 
     try {
 
-        // Send the message to FastAPI
+        // Send message to FastAPI
         const response = await fetch("/chat", {
-
             method: "POST",
-
             headers: {
                 "Content-Type": "application/json"
             },
-
             body: JSON.stringify({
                 message: message
             })
-
         });
 
-
-        // Check whether the request was successful
+        // Check response
         if (!response.ok) {
             throw new Error("Failed to get response from server");
         }
 
-
-        // Convert the server response into JSON
+        // Convert response to JSON
         const data = await response.json();
 
-
-        // Create a chatbot message element
+        // Create chatbot message
         const botMessage = document.createElement("div");
-
         botMessage.className = "bot-message";
 
-        botMessage.textContent = data.response;
+        // Convert Markdown into HTML and sanitize it
+        const formattedResponse = marked.parse(data.response || "");
 
+        botMessage.innerHTML = DOMPurify.sanitize(formattedResponse);
 
-        // Display Gemini's response
+        // Display formatted response
         chatMessages.appendChild(botMessage);
 
-
-        // Scroll to the latest message
+        // Scroll to latest message
         chatMessages.scrollTop = chatMessages.scrollHeight;
-
 
     } catch (error) {
 
-        // Display an error message
+        // Display error
         const errorMessage = document.createElement("div");
-
         errorMessage.className = "bot-message";
-
-        errorMessage.textContent = "Sorry, something went wrong. Please try again.";
+        errorMessage.textContent =
+            "Sorry, something went wrong. Please try again.";
 
         chatMessages.appendChild(errorMessage);
 
         console.error("Error:", error);
 
-
     } finally {
 
-        // Enable the Send button again
+        // Enable button
         sendButton.disabled = false;
-
         sendButton.textContent = "Send";
 
         userInput.focus();
-
     }
 
 });

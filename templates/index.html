@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -9,6 +10,7 @@
 
     <title>Python AI Chatbot</title>
 
+    <!-- CSS file -->
     <link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}">
 
 </head>
@@ -59,8 +61,23 @@
     </div>
 
 
-    <!-- JavaScript file -->
-    <script src="{{ url_for('static', path='js/script.js') }}" defer></script>
+    <!-- Markdown library -->
+    <script
+        src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"
+        defer>
+    </script>
+
+    <!-- HTML sanitization library -->
+    <script
+        src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"
+        defer>
+    </script>
+
+    <!-- Your JavaScript file -->
+    <script
+        src="{{ url_for('static', path='js/script.js') }}"
+        defer>
+    </script>
 
 </body>
 
