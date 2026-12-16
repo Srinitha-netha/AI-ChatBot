@@ -1,6 +1,6 @@
 
 document.addEventListener("DOMContentLoaded", function () {
-
+    const modelName = data.model || "Gemini";
     const chatForm = document.getElementById("chat-form");
     const userInput = document.getElementById("user-input");
     const chatMessages = document.getElementById("chat-messages");
@@ -106,6 +106,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 "bot-message",
                 true
             );
+
+            console.log("Response generated using:", modelName);
 
         } catch (error) {
 
