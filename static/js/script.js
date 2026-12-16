@@ -1,164 +1,129 @@
 
-// Get HTML elements
-const chatForm = document.getElementById("chat-form");
+document.addEventListener("DOMContentLoaded", function () {
 
-const userInput = document.getElementById("user-input");
+    const chatForm = document.getElementById("chat-form");
+    const userInput = document.getElementById("user-input");
+    const chatMessages = document.getElementById("chat-messages");
+    const sendButton = document.getElementById("send-button");
 
-const chatMessages = document.getElementById("chat-messages");
-
-const sendButton = document.getElementById("send-button");
-
-
-// Check whether Markdown libraries loaded
-if (typeof marked === "undefined" ||
-    typeof DOMPurify === "undefined") {
-
-    console.error("Markdown libraries failed to load.");
-
-}
-
-
-// Configure Markdown
-if (typeof marked !== "undefined") {
-
-    marked.setOptions({
-        gfm: true,
-        breaks: true
-    });
-
-}
-
-
-// Function to display user message
-function displayUserMessage(message) {
-
-    const userMessage = document.createElement("div");
-
-    userMessage.className = "user-message";
-
-    userMessage.textContent = message;
-
-    chatMessages.appendChild(userMessage);
-
-    chatMessages.scrollTop = chatMessages.scrollHeight;
-
-}
-
-
-// Function to display formatted chatbot response
-function displayBotMessage(response) {
-
-    const botMessage = document.createElement("div");
-
-    botMessage.className = "bot-message";
-
-    // Convert Markdown into HTML
-    const formattedHTML = marked.parse(response || "");
-
-    // Sanitize HTML before displaying
-    botMessage.innerHTML = DOMPurify.sanitize(formattedHTML);
-
-    chatMessages.appendChild(botMessage);
-
-    chatMessages.scrollTop = chatMessages.scrollHeight;
-
-}
-
-
-// Listen for form submission
-chatForm.addEventListener("submit", async function(event) {
-
-    event.preventDefault();
-
-    // Get user's message
-    const message = userInput.value.trim();
-
-    if (message === "") {
-        return;
+    // Check whether the required libraries loaded
+    if (typeof marked === "undefined") {
+        console.error("Marked.js failed to load.");
     }
 
-    // Display user message
-    displayUserMessage(message);
+    if (typeof DOMPurify === "undefined") {
+        console.error("DOMPurify failed to load.");
+    }
 
-    // Clear input
-    userInput.value = "";
+    // Scroll to the latest message
+    function scrollToBottom() {
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
 
-    // Disable send button
-    sendButton.disabled = true;
+    // Create and display a message
+    function addMessage(content, className, isMarkdown = false) {
 
-    sendButton.textContent = "Sending...";
+        const messageElement = document.createElement("div");
+        messageElement.className = className;
 
+        if (isMarkdown && typeof marked !== "undefined"
+            && typeof DOMPurify !== "undefined") {
 
-    try {
+            const html = marked.parse(content);
 
-        // Send request to FastAPI
-        const response = await fetch("/chat", {
+            messageElement.innerHTML = DOMPurify.sanitize(html);
 
-            method: "POST",
+        } else {
+            messageElement.textContent = content;
+        }
 
-            headers: {
-                "Content-Type": "application/json"
-            },
+        chatMessages.appendChild(messageElement);
+        scrollToBottom();
 
-            body: JSON.stringify({
-                message: message
-            })
+        return messageElement;
+    }
 
-        });
+    // Handle form submission
+    chatForm.addEventListener("submit", async function (event) {
 
+        event.preventDefault();
 
-        // Check server response
-        if (!response.ok) {
+        const message = userInput.value.trim();
 
-            const errorData = await response.json();
+        if (!message) {
+            return;
+        }
 
-            throw new Error(
-                errorData.detail || "Failed to get response from server"
+        // Display user's message
+        addMessage(message, "user-message");
+
+        // Clear input
+        userInput.value = "";
+
+        // Disable button while waiting
+        sendButton.disabled = true;
+        sendButton.textContent = "Sending...";
+
+        // Show loading message
+        const loadingMessage = addMessage(
+            "Thinking...",
+            "bot-message"
+        );
+
+        try {
+
+            // Send request to FastAPI
+            const response = await fetch("/chat", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    message: message
+                })
+
+            });
+
+            // Read server response
+            const data = await response.json();
+
+            // Check for errors
+            if (!response.ok) {
+                throw new Error(
+                    data.detail || "Something went wrong."
+                );
+            }
+
+            // Remove loading message
+            loadingMessage.remove();
+
+            // Display formatted Gemini response
+            addMessage(
+                data.response,
+                "bot-message",
+                true
             );
 
+        } catch (error) {
+
+            console.error("Chat error:", error);
+
+            loadingMessage.textContent =
+                "Error: " + error.message;
+
+        } finally {
+
+            // Enable button again
+            sendButton.disabled = false;
+            sendButton.textContent = "Send";
+
+            userInput.focus();
+
         }
 
-
-        // Convert response into JSON
-        const data = await response.json();
-
-
-        // Check whether response exists
-        if (!data.response) {
-
-            throw new Error("Empty response received from Gemini");
-
-        }
-
-
-        // Display formatted response
-        displayBotMessage(data.response);
-
-
-    } catch (error) {
-
-        console.error("Chatbot Error:", error);
-
-        // Display actual error
-        const errorMessage = document.createElement("div");
-
-        errorMessage.className = "bot-message error-message";
-
-        errorMessage.textContent = "Error: " + error.message;
-
-        chatMessages.appendChild(errorMessage);
-
-        chatMessages.scrollTop = chatMessages.scrollHeight;
-
-    } finally {
-
-        // Enable send button
-        sendButton.disabled = false;
-
-        sendButton.textContent = "Send";
-
-        userInput.focus();
-
-    }
+    });
 
 });
